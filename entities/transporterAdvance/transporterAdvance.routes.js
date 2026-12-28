@@ -14,10 +14,11 @@ router.get(
   checkPermission('transporterAdvance', 'view'),
   pagination,
   asyncHandler(async (req, res) => {
-    const { transporterId, deploymentId, status } = req.query;
+    const { transporterId, deploymentId, vehicleId, status } = req.query;
     const filter = { tenant: req.tenant };
     if (transporterId) filter.transporterId = transporterId;
     if (deploymentId) filter.deploymentId = deploymentId;
+    if (vehicleId) filter.vehicleId = vehicleId;
     if (status) filter.status = status;
 
     const { limit, skip, page, rowsPerPage } = req.pagination;

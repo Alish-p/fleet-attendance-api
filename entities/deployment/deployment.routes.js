@@ -32,21 +32,33 @@ router.get(
   checkPermission('deployment', 'view'),
   pagination,
   asyncHandler(async (req, res) => {
-    const { status, customerId, transporterId, requestId, city, search } = req.query;
+    const { status, customerId, transporterId, requestId, vehicleId, city, search } = req.query;
     const filter = { tenant: req.tenant };
     if (status) filter.status = status;
     if (customerId) filter.customerId = customerId;
     if (transporterId) filter.transporterId = transporterId;
     if (requestId) filter.requestId = requestId;
     if (city) filter.city = { $regex: city, $options: 'i' };
+
+    const andConditions = [];
+    if (vehicleId) {
+      andConditions.push({
+        $or: [{ primaryVehicleId: vehicleId }, { 'vehicleHistory.vehicleId': vehicleId }],
+      });
+    }
     if (search) {
-      filter.$or = [
-        { deploymentCode: { $regex: search, $options: 'i' } },
-        { billedVehicleType: { $regex: search, $options: 'i' } },
-        { vendorVehicleType: { $regex: search, $options: 'i' } },
-        { city: { $regex: search, $options: 'i' } },
-        { hub: { $regex: search, $options: 'i' } },
-      ];
+      andConditions.push({
+        $or: [
+          { deploymentCode: { $regex: search, $options: 'i' } },
+          { billedVehicleType: { $regex: search, $options: 'i' } },
+          { vendorVehicleType: { $regex: search, $options: 'i' } },
+          { city: { $regex: search, $options: 'i' } },
+          { hub: { $regex: search, $options: 'i' } },
+        ],
+      });
+    }
+    if (andConditions.length > 0) {
+      filter.$and = andConditions;
     }
 
     const { limit, skip, page, rowsPerPage } = req.pagination;
