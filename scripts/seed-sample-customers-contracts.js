@@ -24,9 +24,6 @@ const SAMPLE_CUSTOMERS = [
     pinCode: '421302',
     cellNo: '9820011001',
     email: 'fleet-ops@amazon-sample.local',
-    invoicePrefix: 'AMZ/26-27/',
-    invoiceSuffix: '',
-    currentInvoiceSerialNumber: 1,
     invoiceDueInDays: 30,
     isActive: true,
   },
@@ -41,9 +38,6 @@ const SAMPLE_CUSTOMERS = [
     pinCode: '410208',
     cellNo: '9820011002',
     email: 'logistics@blinkit-sample.local',
-    invoicePrefix: 'BLI/26-27/',
-    invoiceSuffix: '',
-    currentInvoiceSerialNumber: 1,
     invoiceDueInDays: 15,
     isActive: true,
   },
@@ -58,9 +52,6 @@ const SAMPLE_CUSTOMERS = [
     pinCode: '400013',
     cellNo: '9820011003',
     email: 'supply@zomato-sample.local',
-    invoicePrefix: 'ZOM/26-27/',
-    invoiceSuffix: '',
-    currentInvoiceSerialNumber: 1,
     invoiceDueInDays: 15,
     isActive: true,
   },
@@ -75,9 +66,6 @@ const SAMPLE_CUSTOMERS = [
     pinCode: '501510',
     cellNo: '9820011004',
     email: 'im-ops@swiggy-sample.local',
-    invoicePrefix: 'SWI/26-27/',
-    invoiceSuffix: '',
-    currentInvoiceSerialNumber: 1,
     invoiceDueInDays: 21,
     isActive: true,
   },
@@ -362,7 +350,7 @@ async function main() {
 
   console.log('\nCustomers:');
   for (const c of SAMPLE_CUSTOMERS) {
-    console.log(`  - ${c.customerName} (${c.city}, ${c.taxType}, prefix=${c.invoicePrefix})`);
+    console.log(`  - ${c.customerName} (${c.city}, ${c.taxType})`);
   }
 
   console.log('\nCustomer Contracts:');

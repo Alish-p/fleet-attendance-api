@@ -17,14 +17,6 @@ import { INVOICE_STATUS, getTaxTypeMeta } from './invoice.constants.js';
 
 const router = express.Router();
 
-const getFinancialYearShort = (date) => {
-  const d = new Date(date);
-  const year = d.getFullYear();
-  const month = d.getMonth() + 1;
-  const start = month >= 4 ? year : year - 1;
-  return `${String(start).slice(-2)}-${String(start + 1).slice(-2)}`;
-};
-
 router.get(
   '/monthly-slab-summary',
   authenticate,
@@ -213,11 +205,7 @@ router.post(
     try {
       const [tenant, customer] = await Promise.all([
         Tenant.findById(req.tenant).session(session),
-        Customer.findOneAndUpdate(
-          { _id: customerId, tenant: req.tenant },
-          { $inc: { currentInvoiceSerialNumber: 1 } },
-          { new: false, session }
-        ),
+        Customer.findOne({ _id: customerId, tenant: req.tenant }).session(session).lean(),
       ]);
 
       if (!tenant || !customer) {
@@ -274,9 +262,6 @@ router.post(
       });
 
       const netTotal = roundCurrency(totalAmountBeforeTax + taxBreakup.payableTax);
-      const serial = customer.currentInvoiceSerialNumber || 1;
-      const fy = getFinancialYearShort(issueDate || new Date());
-      const invoiceNo = `${customer.invoicePrefix}/${fy}/${serial}${customer.invoiceSuffix || ''}`;
 
       const resolvedIssueDate = issueDate ? new Date(issueDate) : new Date();
       const resolvedDueDate = dueDate
@@ -293,7 +278,6 @@ router.post(
       const [invoice] = await Invoice.create(
         [
           {
-            invoiceNo,
             customerId,
             contractId: contractId || null,
             billingPeriod: {

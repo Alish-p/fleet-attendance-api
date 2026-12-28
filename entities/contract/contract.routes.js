@@ -52,7 +52,7 @@ router.get(
   checkPermission('contract', 'view'),
   asyncHandler(async (req, res) => {
     const doc = await Contract.findOne({ _id: req.params.id, tenant: req.tenant })
-      .populate({ path: 'customerId', select: 'customerName city state taxType invoicePrefix invoiceDueInDays' })
+      .populate({ path: 'customerId', select: 'customerName city state taxType invoiceDueInDays' })
       .populate({ path: 'transporterId', select: 'transportName state taxType tdsPercentage podCharges' })
       .lean();
     if (!doc) return res.status(404).json({ message: 'Contract not found' });

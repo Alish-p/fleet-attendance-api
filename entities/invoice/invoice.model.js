@@ -1,5 +1,6 @@
 import { model, Schema } from 'mongoose';
 
+import CounterModel from '../../model/Counter.js';
 import {
   TAX_TYPES,
   INVOICE_STATUS,
@@ -99,5 +100,23 @@ const invoiceSchema = new Schema(
 );
 
 invoiceSchema.index({ tenant: 1, invoiceNo: 1 }, { unique: true });
+
+invoiceSchema.pre('validate', async function (next) {
+  if (!this.isNew || this.invoiceNo) return next();
+  try {
+    const options = { new: true, upsert: true };
+    const session = this.$session();
+    if (session) options.session = session;
+    const counter = await CounterModel.findOneAndUpdate(
+      { model: 'Invoice', tenant: this.tenant },
+      { $inc: { seq: 1 }, $setOnInsert: { tenant: this.tenant, model: 'Invoice' } },
+      options
+    );
+    this.invoiceNo = counter ? `INV-${counter.seq}` : 'INV-1';
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+});
 
 export default model('Invoice', invoiceSchema);
