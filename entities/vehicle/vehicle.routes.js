@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import asyncHandler from 'express-async-handler';
 
 import Vehicle from './vehicle.model.js';
@@ -14,20 +15,24 @@ router.get(
   pagination,
   asyncHandler(async (req, res) => {
     const { search, transporter, vehicleType, isOwn, isActive } = req.query;
-    const filter = { tenant: req.tenant };
-    if (transporter) filter.transporter = transporter;
-    if (vehicleType) filter.vehicleType = vehicleType;
-    if (isOwn !== undefined && isOwn !== '') filter.isOwn = isOwn === 'true';
-    if (isActive !== undefined && isActive !== '') filter.isActive = isActive === 'true';
+    const baseFilter = { tenant: new mongoose.Types.ObjectId(req.tenant) };
+    if (transporter && mongoose.Types.ObjectId.isValid(transporter)) {
+      baseFilter.transporter = new mongoose.Types.ObjectId(transporter);
+    }
+    if (isOwn !== undefined && isOwn !== '') baseFilter.isOwn = isOwn === 'true';
+    if (isActive !== undefined && isActive !== '') baseFilter.isActive = isActive === 'true';
     if (search) {
-      filter.$or = [
+      baseFilter.$or = [
         { vehicleNo: { $regex: search, $options: 'i' } },
         { vehicleType: { $regex: search, $options: 'i' } },
       ];
     }
 
+    const filter = { ...baseFilter };
+    if (vehicleType) filter.vehicleType = vehicleType;
+
     const { limit, skip, page, rowsPerPage } = req.pagination;
-    const [results, total] = await Promise.all([
+    const [results, total, typeCountsAgg] = await Promise.all([
       Vehicle.find(filter)
         .populate({ path: 'transporter', select: 'transportName ownerName cellNo' })
         .sort({ vehicleNo: 1 })
@@ -35,9 +40,21 @@ router.get(
         .limit(limit)
         .lean(),
       Vehicle.countDocuments(filter),
+      Vehicle.aggregate([
+        { $match: baseFilter },
+        { $group: { _id: '$vehicleType', count: { $sum: 1 } } },
+        { $sort: { _id: 1 } },
+      ]),
     ]);
 
-    return res.status(200).json({ results, total, page, rowsPerPage });
+    const vehicleTypeCounts = typeCountsAgg
+      .filter((entry) => entry._id)
+      .map((entry) => ({ value: entry._id, count: entry.count }));
+    const allCount = vehicleTypeCounts.reduce((sum, entry) => sum + entry.count, 0);
+
+    return res
+      .status(200)
+      .json({ results, total, page, rowsPerPage, allCount, vehicleTypeCounts });
   })
 );
 
