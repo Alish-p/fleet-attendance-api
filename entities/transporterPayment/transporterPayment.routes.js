@@ -238,10 +238,12 @@ router.post(
     const session = await mongoose.startSession();
     session.startTransaction();
     try {
-      const [tenant, transporter] = await Promise.all([
-        Tenant.findById(req.tenant).session(session),
-        Transporter.findOne({ _id: transporterId, tenant: req.tenant }).session(session),
-      ]);
+      // Run sequentially: MongoDB does not support parallel operations on one transaction session.
+      const tenant = await Tenant.findById(req.tenant).session(session);
+      const transporter = await Transporter.findOne({
+        _id: transporterId,
+        tenant: req.tenant,
+      }).session(session);
 
       if (!tenant || !transporter) {
         await session.abortTransaction();
@@ -392,10 +394,14 @@ router.post(
       await session.commitTransaction();
       return res.status(201).json(payment);
     } catch (error) {
-      await session.abortTransaction();
+      if (session.inTransaction()) {
+        await session.abortTransaction().catch((abortError) => {
+          console.error({ error: abortError }, 'Failed to abort transporter payment transaction');
+        });
+      }
       throw error;
     } finally {
-      session.endSession();
+      await session.endSession();
     }
   })
 );
@@ -470,10 +476,14 @@ router.post(
       await session.commitTransaction();
       return res.status(200).json(payment);
     } catch (error) {
-      await session.abortTransaction();
+      if (session.inTransaction()) {
+        await session.abortTransaction().catch((abortError) => {
+          console.error({ error: abortError }, 'Failed to abort transporter payment cancel transaction');
+        });
+      }
       throw error;
     } finally {
-      session.endSession();
+      await session.endSession();
     }
   })
 );
@@ -499,10 +509,14 @@ router.delete(
       await session.commitTransaction();
       return res.status(200).json({ message: 'Transporter payment deleted and links rolled back' });
     } catch (error) {
-      await session.abortTransaction();
+      if (session.inTransaction()) {
+        await session.abortTransaction().catch((abortError) => {
+          console.error({ error: abortError }, 'Failed to abort transporter payment delete transaction');
+        });
+      }
       throw error;
     } finally {
-      session.endSession();
+      await session.endSession();
     }
   })
 );

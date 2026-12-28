@@ -208,10 +208,11 @@ router.post(
     const session = await mongoose.startSession();
     session.startTransaction();
     try {
-      const [tenant, customer] = await Promise.all([
-        Tenant.findById(req.tenant).session(session),
-        Customer.findOne({ _id: customerId, tenant: req.tenant }).session(session).lean(),
-      ]);
+      // Run sequentially: MongoDB does not support parallel operations on one transaction session.
+      const tenant = await Tenant.findById(req.tenant).session(session);
+      const customer = await Customer.findOne({ _id: customerId, tenant: req.tenant })
+        .session(session)
+        .lean();
 
       if (!tenant || !customer) {
         await session.abortTransaction();
@@ -313,10 +314,14 @@ router.post(
       await session.commitTransaction();
       return res.status(201).json(invoice);
     } catch (error) {
-      await session.abortTransaction();
+      if (session.inTransaction()) {
+        await session.abortTransaction().catch((abortError) => {
+          console.error({ error: abortError }, 'Failed to abort invoice transaction');
+        });
+      }
       throw error;
     } finally {
-      session.endSession();
+      await session.endSession();
     }
   })
 );
@@ -393,10 +398,14 @@ router.post(
       await session.commitTransaction();
       return res.status(200).json(invoice);
     } catch (error) {
-      await session.abortTransaction();
+      if (session.inTransaction()) {
+        await session.abortTransaction().catch((abortError) => {
+          console.error({ error: abortError }, 'Failed to abort invoice cancel transaction');
+        });
+      }
       throw error;
     } finally {
-      session.endSession();
+      await session.endSession();
     }
   })
 );
