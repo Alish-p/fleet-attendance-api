@@ -4,6 +4,7 @@ import asyncHandler from 'express-async-handler';
 
 import pagination from '../../middlewares/pagination.js';
 import { roundCurrency } from '../../utils/format-utils.js';
+import { getMonthDateRange } from '../../utils/date-utils.js';
 import { calculateTaxBreakup } from '../../utils/tax-utils.js';
 import { selectBestSlab, computeMonthlySlabLine } from '../../utils/slab-utils.js';
 import { authenticate, checkPermission } from '../../middlewares/auth.js';
@@ -132,11 +133,16 @@ router.get(
   checkPermission('invoice', 'view'),
   pagination,
   asyncHandler(async (req, res) => {
-    const { customerId, invoiceStatus, search } = req.query;
+    const { customerId, invoiceStatus, search, month } = req.query;
     const filter = { tenant: req.tenant };
     if (customerId) filter.customerId = customerId;
     if (invoiceStatus) filter.invoiceStatus = invoiceStatus;
     if (search) filter.invoiceNo = { $regex: search, $options: 'i' };
+    const monthRange = getMonthDateRange(month);
+    if (monthRange) {
+      filter['billingPeriod.startDate'] = { $lte: monthRange.end };
+      filter['billingPeriod.endDate'] = { $gte: monthRange.start };
+    }
 
     const { limit, skip, page, rowsPerPage } = req.pagination;
     const [results, total] = await Promise.all([
