@@ -16,16 +16,10 @@ const port = process.env.PORT || 5002;
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
-const defaultOrigins = ['http://localhost:3032', 'http://localhost:5173', 'https://fleet-attendance-ui.onrender.com'];
-const envOrigins = process.env.CORS_ORIGINS
-  ? process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean)
-  : defaultOrigins;
-
 app.use(
   cors({
-    origin: envOrigins,
+    origin: '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   })
 );
