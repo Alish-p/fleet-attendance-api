@@ -59,7 +59,6 @@ const tenantSchema = new Schema(
         defaultExtraHourBasis: { type: String, enum: ['daily', 'monthly'], default: 'daily' },
       },
       invoice: {
-        defaultDueInDays: { type: Number, default: 10 },
         defaultTaxType: { type: String, enum: TAX_TYPES, default: DEFAULT_TAX_TYPE },
         sacCode: { type: String, trim: true, default: '996511' },
         termsAndConditions: { type: String, default: '' },

@@ -24,7 +24,6 @@ const SAMPLE_CUSTOMERS = [
     pinCode: '421302',
     cellNo: '9820011001',
     email: 'fleet-ops@amazon-sample.local',
-    invoiceDueInDays: 30,
     isActive: true,
   },
   {
@@ -38,7 +37,6 @@ const SAMPLE_CUSTOMERS = [
     pinCode: '410208',
     cellNo: '9820011002',
     email: 'logistics@blinkit-sample.local',
-    invoiceDueInDays: 15,
     isActive: true,
   },
   {
@@ -52,7 +50,6 @@ const SAMPLE_CUSTOMERS = [
     pinCode: '400013',
     cellNo: '9820011003',
     email: 'supply@zomato-sample.local',
-    invoiceDueInDays: 15,
     isActive: true,
   },
   {
@@ -66,7 +63,6 @@ const SAMPLE_CUSTOMERS = [
     pinCode: '501510',
     cellNo: '9820011004',
     email: 'im-ops@swiggy-sample.local',
-    invoiceDueInDays: 21,
     isActive: true,
   },
 ];

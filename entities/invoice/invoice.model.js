@@ -68,7 +68,6 @@ const invoiceSchema = new Schema(
       endDate: { type: Date, required: true },
     },
     issueDate: { type: Date, default: Date.now },
-    dueDate: { type: Date, required: true },
     taxType: { type: String, enum: TAX_TYPES, default: DEFAULT_TAX_TYPE },
     lines: { type: [invoiceLineSchema], default: [] },
     invoicedAttendanceIds: [{ type: Schema.Types.ObjectId, ref: 'AttendanceLog' }],

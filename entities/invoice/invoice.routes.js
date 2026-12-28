@@ -187,7 +187,6 @@ router.post(
       contractId,
       billingPeriod,
       issueDate,
-      dueDate,
       taxType,
       lines = [],
       additionalCharges = [],
@@ -264,16 +263,6 @@ router.post(
       const netTotal = roundCurrency(totalAmountBeforeTax + taxBreakup.payableTax);
 
       const resolvedIssueDate = issueDate ? new Date(issueDate) : new Date();
-      const resolvedDueDate = dueDate
-        ? new Date(dueDate)
-        : new Date(
-            resolvedIssueDate.getTime() +
-              (customer.invoiceDueInDays || tenant.config?.invoice?.defaultDueInDays || 10) *
-                24 *
-                60 *
-                60 *
-                1000
-          );
 
       const [invoice] = await Invoice.create(
         [
@@ -285,7 +274,6 @@ router.post(
               endDate: new Date(billingPeriod.endDate),
             },
             issueDate: resolvedIssueDate,
-            dueDate: resolvedDueDate,
             taxType: taxMeta.value,
             lines: computedLines,
             invoicedAttendanceIds: verifiedAttendanceIds,

@@ -22,7 +22,6 @@ const customerSchema = new Schema(
       place: { type: String, default: '' },
       accNo: { type: String, default: '' },
     },
-    invoiceDueInDays: { type: Number, default: 10, min: 0 },
     isActive: { type: Boolean, default: true },
     tenant: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
   },
