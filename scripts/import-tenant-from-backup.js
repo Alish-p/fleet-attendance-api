@@ -161,13 +161,9 @@ function transformTransporter(raw, targetTenantOid) {
 }
 
 function deduplicateVehicles(rawVehicles, validTransporterIds, targetTenantOid, warnings) {
-  // Prefer vehicles with currentOdometerUpdatedAt so the most actively used record wins duplicates.
-  const sorted = [...rawVehicles].sort((a, b) => {
-    const aHasOdo = Boolean(a.currentOdometerUpdatedAt);
-    const bHasOdo = Boolean(b.currentOdometerUpdatedAt);
-    if (aHasOdo !== bHasOdo) return aHasOdo ? -1 : 1;
-    return String(extractId(a._id)).localeCompare(String(extractId(b._id)));
-  });
+  const sorted = [...rawVehicles].sort((a, b) =>
+    String(extractId(a._id)).localeCompare(String(extractId(b._id)))
+  );
 
   const seenNos = new Set();
   const docs = [];
@@ -211,8 +207,6 @@ function deduplicateVehicles(rawVehicles, validTransporterIds, targetTenantOid, 
       loadingCapacity: raw.loadingCapacity ? Number(raw.loadingCapacity) : undefined,
       isOwn: Boolean(raw.isOwn),
       transporter: transporterOid,
-      currentOdometer: Math.max(0, Number(raw.currentOdometer || 0)),
-      currentOdometerUpdatedAt: toDate(raw.currentOdometerUpdatedAt),
       isActive: raw.isActive !== false,
       notes: '',
       tenant: targetTenantOid,

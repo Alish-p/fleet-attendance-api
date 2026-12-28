@@ -5,7 +5,6 @@ import { roundCurrency } from '../../utils/format-utils.js';
 import { computeDutyAndExtraHours } from '../../utils/slab-utils.js';
 import { authenticate, checkPermission } from '../../middlewares/auth.js';
 import Deployment from '../deployment/deployment.model.js';
-import Vehicle from '../vehicle/vehicle.model.js';
 import AttendanceLog, { ATTENDANCE_STATUSES } from './attendance.model.js';
 import { toDateKey } from './attendance.utils.js';
 
@@ -81,7 +80,7 @@ router.get(
     const deployments = await Deployment.find(depFilter)
       .populate({ path: 'customerId', select: 'customerName' })
       .populate({ path: 'transporterId', select: 'transportName' })
-      .populate({ path: 'primaryVehicleId', select: 'vehicleNo vehicleType currentOdometer' })
+      .populate({ path: 'primaryVehicleId', select: 'vehicleNo vehicleType' })
       .populate({ path: 'driverId', select: 'driverName driverCellNo' })
       .sort({ deploymentCode: 1 })
       .lean();
@@ -122,7 +121,7 @@ router.get(
       return {
         deployment: dep,
         log: existing,
-        previousEndKm: prev?.lastEndKm ?? dep.primaryVehicleId?.currentOdometer ?? null,
+        previousEndKm: prev?.lastEndKm ?? null,
         previousDateKey: prev?.lastDateKey || null,
       };
     });
@@ -225,7 +224,6 @@ router.post(
     const depMap = new Map(deployments.map((d) => [String(d._id), d]));
 
     const ops = [];
-    const odometerUpdates = new Map();
 
     for (const entry of entries) {
       const dep = depMap.get(String(entry.deploymentId));
@@ -249,23 +247,10 @@ router.post(
           upsert: true,
         },
       });
-
-      if (normalized.actualVehicleId && normalized.endKm !== null) {
-        const vKey = String(normalized.actualVehicleId);
-        const existing = odometerUpdates.get(vKey) || 0;
-        if (normalized.endKm > existing) odometerUpdates.set(vKey, normalized.endKm);
-      }
     }
 
     if (ops.length > 0) {
       await AttendanceLog.bulkWrite(ops);
-    }
-
-    for (const [vehicleId, odometer] of odometerUpdates.entries()) {
-      await Vehicle.updateOne(
-        { _id: vehicleId, tenant: req.tenant, currentOdometer: { $lt: odometer } },
-        { $set: { currentOdometer: odometer, currentOdometerUpdatedAt: new Date() } }
-      );
     }
 
     return res.status(200).json({ savedCount: ops.length });
@@ -294,13 +279,6 @@ router.put(
       { $set: normalized },
       { new: true, upsert: true, runValidators: true }
     );
-
-    if (normalized.actualVehicleId && normalized.endKm !== null) {
-      await Vehicle.updateOne(
-        { _id: normalized.actualVehicleId, tenant: req.tenant, currentOdometer: { $lt: normalized.endKm } },
-        { $set: { currentOdometer: normalized.endKm, currentOdometerUpdatedAt: new Date() } }
-      );
-    }
 
     return res.status(200).json(doc);
   })

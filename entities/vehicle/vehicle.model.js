@@ -10,8 +10,6 @@ const vehicleSchema = new Schema(
     loadingCapacity: { type: Number },
     isOwn: { type: Boolean, default: false },
     transporter: { type: Schema.Types.ObjectId, ref: 'Transporter', default: null, index: true },
-    currentOdometer: { type: Number, default: 0, min: 0 },
-    currentOdometerUpdatedAt: { type: Date },
     isActive: { type: Boolean, default: true },
     notes: { type: String, default: '' },
     tenant: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
