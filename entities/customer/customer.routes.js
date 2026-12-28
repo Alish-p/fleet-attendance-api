@@ -13,9 +13,11 @@ router.get(
   checkPermission('customer', 'view'),
   pagination,
   asyncHandler(async (req, res) => {
-    const { search, isActive } = req.query;
+    const { search, isActive, taxType, city } = req.query;
     const filter = { tenant: req.tenant };
     if (isActive !== undefined && isActive !== '') filter.isActive = isActive === 'true';
+    if (taxType) filter.taxType = taxType;
+    if (city) filter.city = { $regex: city, $options: 'i' };
     if (search) {
       filter.$or = [
         { customerName: { $regex: search, $options: 'i' } },

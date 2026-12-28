@@ -12,12 +12,13 @@ router.get(
   authenticate,
   checkPermission('user', 'view'),
   asyncHandler(async (req, res) => {
+    const { search, role, status } = req.query;
     const memberships = await TenantMembership.find({ tenant: req.tenant })
       .populate({ path: 'user', select: '-password' })
       .sort({ createdAt: -1 })
       .lean();
 
-    const results = memberships
+    let results = memberships
       .filter((m) => m.user)
       .map((m) => ({
         ...m.user,
@@ -27,6 +28,17 @@ router.get(
         status: m.status,
         permissions: m.permissions,
       }));
+
+    if (role) results = results.filter((u) => u.role === role);
+    if (status) results = results.filter((u) => u.status === status);
+    if (search) {
+      const q = String(search).toLowerCase();
+      results = results.filter((u) =>
+        [u.name, u.email, u.mobile, u.designation]
+          .filter(Boolean)
+          .some((field) => String(field).toLowerCase().includes(q))
+      );
+    }
 
     return res.status(200).json({ results, total: results.length });
   })

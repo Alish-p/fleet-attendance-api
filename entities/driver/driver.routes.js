@@ -13,9 +13,10 @@ router.get(
   checkPermission('driver', 'view'),
   pagination,
   asyncHandler(async (req, res) => {
-    const { search, isActive } = req.query;
+    const { search, isActive, type } = req.query;
     const filter = { tenant: req.tenant };
     if (isActive !== undefined && isActive !== '') filter.isActive = isActive === 'true';
+    if (type) filter.type = type;
     if (search) {
       filter.$or = [
         { driverName: { $regex: search, $options: 'i' } },
