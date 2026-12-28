@@ -3,9 +3,40 @@ import asyncHandler from 'express-async-handler';
 
 import Tenant from './tenant.model.js';
 import { authenticate, checkPermission } from '../../middlewares/auth.js';
-import { sanitizeTenant } from '../../utils/tenant-utils.js';
+import { toDotNotation, sanitizeTenant } from '../../utils/tenant-utils.js';
 
 const router = express.Router();
+
+function normalizeVehicleTypesConfig(rawTypes) {
+  if (!Array.isArray(rawTypes)) {
+    return { error: 'config.vehicle.types must be an array' };
+  }
+
+  const seen = new Set();
+  const normalized = [];
+
+  rawTypes.forEach((item) => {
+    const value =
+      typeof item === 'string'
+        ? item.trim()
+        : String(item?.value ?? item?.label ?? '').trim();
+    const label = typeof item === 'string' ? value : String(item?.label ?? value).trim();
+
+    if (!value) return;
+
+    const dedupeKey = value.toLowerCase();
+    if (seen.has(dedupeKey)) return;
+    seen.add(dedupeKey);
+
+    normalized.push({ label, value });
+  });
+
+  if (normalized.length === 0) {
+    return { error: 'At least one vehicle type is required' };
+  }
+
+  return { types: normalized };
+}
 
 router.get(
   '/current',
@@ -44,10 +75,27 @@ router.put(
       }
     });
 
-    const tenant = await Tenant.findByIdAndUpdate(req.tenant, updatePayload, {
-      new: true,
-      runValidators: true,
-    });
+    if (req.body.config?.vehicle?.types !== undefined) {
+      const { types, error } = normalizeVehicleTypesConfig(req.body.config.vehicle.types);
+      if (error) {
+        return res.status(400).json({ message: error });
+      }
+      updatePayload.config = {
+        ...updatePayload.config,
+        vehicle: {
+          ...updatePayload.config?.vehicle,
+          types,
+        },
+      };
+    }
+
+    const dotUpdates = toDotNotation(updatePayload);
+
+    const tenant = await Tenant.findByIdAndUpdate(
+      req.tenant,
+      { $set: dotUpdates },
+      { new: true, runValidators: true }
+    );
 
     if (!tenant) {
       return res.status(404).json({ message: 'Company not found' });
