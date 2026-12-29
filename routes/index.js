@@ -5,6 +5,7 @@ import userRouter from '../entities/user/user.routes.js';
 import tenantRouter from '../entities/tenant/tenant.routes.js';
 import lookupRouter from '../entities/lookup/lookup.routes.js';
 import driverRouter from '../entities/driver/driver.routes.js';
+import fastagRouter from '../entities/fastag/fastag.routes.js';
 import vehicleRouter from '../entities/vehicle/vehicle.routes.js';
 import invoiceRouter from '../entities/invoice/invoice.routes.js';
 import contractRouter from '../entities/contract/contract.routes.js';
@@ -24,6 +25,7 @@ router.use('/tenants', tenantRouter);
 router.use('/users', userRouter);
 router.use('/dashboard', dashboardRouter);
 router.use('/lookup', lookupRouter);
+router.use('/fastag', fastagRouter);
 
 router.use('/customers', customerRouter);
 router.use('/transporters', transporterRouter);
